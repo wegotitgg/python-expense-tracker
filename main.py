@@ -1,5 +1,6 @@
 
 import json
+from datetime import date
 
 # Load existing expenses
 def load_expenses():
@@ -32,7 +33,8 @@ def add_expense():
         expense = {
             "amount": amount,
             "category": category,
-            "description": description
+            "description": description,
+            "date": str(date.today())
         }
 
         expenses.append(expense)
@@ -54,9 +56,10 @@ def view_expenses():
 
     for index, expense in enumerate(expenses, start=1):
         print(f"\nExpense {index}")
-        print("Amount:", expense["amount"])
+        print("Amount: ₹", expense["amount"])
         print("Category:", expense["category"])
         print("Description:", expense["description"])
+        print("Date:", expense.get("date", "Date unavailable"))
 
 
 # Calculate total expenses
@@ -69,7 +72,7 @@ def total_expenses():
     print(f"Total spending: ₹{total:.2f}")
 
 
-# Show category-wise spending
+# Category-wise spending
 def category_summary():
     if not expenses:
         print("No expenses found!")
@@ -91,6 +94,35 @@ def category_summary():
         print(f"{category}: ₹{amount:.2f}")
 
 
+# View expenses by date
+def date_summary():
+    if not expenses:
+        print("No expenses found!")
+        return
+
+    search_date = input("Enter date (YYYY-MM-DD): ")
+
+    found = False
+    total = 0
+
+    print(f"\n===== EXPENSES ON {search_date} =====")
+
+    for expense in expenses:
+        if expense.get("date") == search_date:
+            print(
+                f"{expense['category']} - "
+                f"₹{expense['amount']:.2f} - "
+                f"{expense['description']}"
+            )
+            total += expense["amount"]
+            found = True
+
+    if found:
+        print(f"Total for this date: ₹{total:.2f}")
+    else:
+        print("No expenses found for this date.")
+
+
 # Main application
 expenses = load_expenses()
 
@@ -100,7 +132,8 @@ while True:
     print("2. View Expenses")
     print("3. Total Spending")
     print("4. Category Summary")
-    print("5. Exit")
+    print("5. Date-wise Expenses")
+    print("6. Exit")
 
     choice = input("Enter your choice: ")
 
@@ -117,6 +150,9 @@ while True:
         category_summary()
 
     elif choice == "5":
+        date_summary()
+
+    elif choice == "6":
         print("Thank you for using Expense Tracker!")
         break
 
