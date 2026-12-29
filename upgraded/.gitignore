@@ -1,0 +1,21 @@
+# Local data & exports
+data/
+exports/
+expenses.json
+*.db
+*.db-wal
+*.db-shm
+*.csv
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+.vscode/
