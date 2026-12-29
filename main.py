@@ -2,6 +2,7 @@
 import json
 from datetime import date
 
+
 # Load existing expenses
 def load_expenses():
     try:
@@ -56,7 +57,7 @@ def view_expenses():
 
     for index, expense in enumerate(expenses, start=1):
         print(f"\nExpense {index}")
-        print("Amount: ₹", expense["amount"])
+        print(f"Amount: ₹{expense['amount']:.2f}")
         print("Category:", expense["category"])
         print("Description:", expense["description"])
         print("Date:", expense.get("date", "Date unavailable"))
@@ -123,6 +124,87 @@ def date_summary():
         print("No expenses found for this date.")
 
 
+# Edit an expense
+def edit_expense():
+    if not expenses:
+        print("No expenses available to edit!")
+        return
+
+    view_expenses()
+
+    try:
+        number = int(input("\nEnter expense number to edit: "))
+
+        if number < 1 or number > len(expenses):
+            print("Invalid expense number!")
+            return
+
+        expense = expenses[number - 1]
+
+        print("\nLeave a field blank to keep its current value.")
+
+        new_amount = input(
+            f"Enter new amount ({expense['amount']}): "
+        ).strip()
+
+        new_category = input(
+            f"Enter new category ({expense['category']}): "
+        ).strip()
+
+        new_description = input(
+            f"Enter new description ({expense['description']}): "
+        ).strip()
+
+        if new_amount:
+            amount = float(new_amount)
+
+            if amount <= 0:
+                print("Amount must be greater than zero!")
+                return
+
+            expense["amount"] = amount
+
+        if new_category:
+            expense["category"] = new_category
+
+        if new_description:
+            expense["description"] = new_description
+
+        save_expenses()
+        print("Expense updated successfully!")
+
+    except ValueError:
+        print("Please enter a valid expense number and amount!")
+
+
+# Delete an expense
+def delete_expense():
+    if not expenses:
+        print("No expenses available to delete!")
+        return
+
+    view_expenses()
+
+    try:
+        number = int(input("\nEnter expense number to delete: "))
+
+        if number < 1 or number > len(expenses):
+            print("Invalid expense number!")
+            return
+
+        deleted_expense = expenses.pop(number - 1)
+
+        save_expenses()
+
+        print(
+            f"Deleted {deleted_expense['category']} expense "
+            f"of ₹{deleted_expense['amount']:.2f}."
+        )
+
+    except ValueError:
+        print("Please enter a valid expense number!")
+
+
 # Main application
 expenses = load_expenses()
 
@@ -133,7 +215,9 @@ while True:
     print("3. Total Spending")
     print("4. Category Summary")
     print("5. Date-wise Expenses")
-    print("6. Exit")
+    print("6. Edit Expense")
+    print("7. Delete Expense")
+    print("8. Exit")
 
     choice = input("Enter your choice: ")
 
@@ -153,6 +237,12 @@ while True:
         date_summary()
 
     elif choice == "6":
+        edit_expense()
+
+    elif choice == "7":
+        delete_expense()
+
+    elif choice == "8":
         print("Thank you for using Expense Tracker!")
         break
 
