@@ -3,46 +3,94 @@ import json
 from datetime import date, datetime
 
 
-# Load existing expenses
+# Load expenses from JSON
 def load_expenses():
     try:
         with open("expenses.json", "r") as file:
-            return json.load(file)
+            data = json.load(file)
+
+            if isinstance(data, list):
+                return data
+
+            print("Invalid expense data format. Starting empty.")
+            return []
+
     except FileNotFoundError:
         return []
 
+    except json.JSONDecodeError:
+        print("Warning: expenses.json contains invalid JSON.")
+        return []
 
-# Save expenses
+    except OSError as error:
+        print("Could not read expenses:", error)
+        return []
+
+
+# Save expenses to JSON
 def save_expenses():
-    with open("expenses.json", "w") as file:
-        json.dump(expenses, file, indent=4)
+    try:
+        with open("expenses.json", "w") as file:
+            json.dump(expenses, file, indent=4)
+
+    except OSError as error:
+        print("Could not save expenses:", error)
+
+
+# Get a valid positive amount
+def get_valid_amount(prompt):
+    while True:
+        try:
+            amount = float(input(prompt))
+
+            if amount <= 0:
+                print("Amount must be greater than zero!")
+            else:
+                return amount
+
+        except ValueError:
+            print("Invalid input! Please enter a number.")
+
+
+# Get non-empty text
+def get_valid_text(prompt):
+    while True:
+        value = input(prompt).strip()
+
+        if value:
+            return value
+
+        print("This field cannot be empty!")
+
+
+# Display one expense
+def display_expense(index, expense):
+    print(f"\nExpense {index}")
+    print(f"Amount: ₹{expense['amount']:.2f}")
+    print("Category:", expense["category"])
+    print("Description:", expense["description"])
+    print("Date:", expense.get("date", "Date unavailable"))
 
 
 # Add expense
 def add_expense():
-    try:
-        amount = float(input("Enter expense amount: "))
+    print("\n===== ADD EXPENSE =====")
 
-        if amount <= 0:
-            print("Amount must be greater than zero!")
-            return
+    amount = get_valid_amount("Enter expense amount: ")
+    category = get_valid_text("Enter category: ")
+    description = get_valid_text("Enter description: ")
 
-        category = input("Enter category: ").strip()
-        description = input("Enter description: ").strip()
+    expense = {
+        "amount": amount,
+        "category": category,
+        "description": description,
+        "date": str(date.today())
+    }
 
-        expense = {
-            "amount": amount,
-            "category": category,
-            "description": description,
-            "date": str(date.today())
-        }
+    expenses.append(expense)
+    save_expenses()
 
-        expenses.append(expense)
-        save_expenses()
-        print("Expense added successfully!")
-
-    except ValueError:
-        print("Please enter a valid amount!")
+    print("Expense added successfully!")
 
 
 # View all expenses
@@ -54,14 +102,10 @@ def view_expenses():
     print("\n===== ALL EXPENSES =====")
 
     for index, expense in enumerate(expenses, start=1):
-        print(f"\nExpense {index}")
-        print(f"Amount: ₹{expense['amount']:.2f}")
-        print("Category:", expense["category"])
-        print("Description:", expense["description"])
-        print("Date:", expense.get("date", "Date unavailable"))
+        display_expense(index, expense)
 
 
-# Total expenses
+# Calculate total spending
 def total_expenses():
     total = sum(expense["amount"] for expense in expenses)
     print(f"Total spending: ₹{total:.2f}")
@@ -93,12 +137,12 @@ def date_summary():
         print("No expenses found!")
         return
 
-    search_date = input("Enter date (YYYY-MM-DD): ")
+    search_date = input("Enter date (YYYY-MM-DD): ").strip()
 
     try:
         datetime.strptime(search_date, "%Y-%m-%d")
     except ValueError:
-        print("Invalid date format!")
+        print("Invalid date! Use YYYY-MM-DD.")
         return
 
     matching = [
@@ -112,15 +156,12 @@ def date_summary():
 
     print(f"\n===== EXPENSES ON {search_date} =====")
 
-    for expense in matching:
-        print(
-            f"{expense['category']} - "
-            f"₹{expense['amount']:.2f} - "
-            f"{expense['description']}"
-        )
+    for index, expense in enumerate(matching, start=1):
+        display_expense(index, expense)
 
     print(
-        f"Total: ₹{sum(e['amount'] for e in matching):.2f}"
+        f"\nDate total: ₹"
+        f"{sum(e['amount'] for e in matching):.2f}"
     )
 
 
@@ -139,23 +180,28 @@ def edit_expense():
             print("Invalid expense number!")
             return
 
-        expense = expenses[number - 1]
+    except ValueError:
+        print("Please enter a valid whole number!")
+        return
 
-        print("Leave a field blank to keep its current value.")
+    expense = expenses[number - 1]
 
-        new_amount = input(
-            f"New amount ({expense['amount']}): "
-        ).strip()
+    print("\nLeave a field blank to keep its current value.")
 
-        new_category = input(
-            f"New category ({expense['category']}): "
-        ).strip()
+    new_amount = input(
+        f"New amount ({expense['amount']}): "
+    ).strip()
 
-        new_description = input(
-            f"New description ({expense['description']}): "
-        ).strip()
+    new_category = input(
+        f"New category ({expense['category']}): "
+    ).strip()
 
-        if new_amount:
+    new_description = input(
+        f"New description ({expense['description']}): "
+    ).strip()
+
+    if new_amount:
+        try:
             amount = float(new_amount)
 
             if amount <= 0:
@@ -164,17 +210,18 @@ def edit_expense():
 
             expense["amount"] = amount
 
-        if new_category:
-            expense["category"] = new_category
+        except ValueError:
+            print("Invalid amount!")
+            return
 
-        if new_description:
-            expense["description"] = new_description
+    if new_category:
+        expense["category"] = new_category
 
-        save_expenses()
-        print("Expense updated successfully!")
+    if new_description:
+        expense["description"] = new_description
 
-    except ValueError:
-        print("Please enter a valid number or amount!")
+    save_expenses()
+    print("Expense updated successfully!")
 
 
 # Delete expense
@@ -192,16 +239,22 @@ def delete_expense():
             print("Invalid expense number!")
             return
 
+    except ValueError:
+        print("Please enter a valid whole number!")
+        return
+
+    expense = expenses[number - 1]
+
+    confirm = input(
+        f"Delete this expense of ₹{expense['amount']:.2f}? (yes/no): "
+    ).strip().lower()
+
+    if confirm == "yes":
         deleted = expenses.pop(number - 1)
         save_expenses()
-
-        print(
-            f"Deleted {deleted['category']} expense "
-            f"of ₹{deleted['amount']:.2f}."
-        )
-
-    except ValueError:
-        print("Please enter a valid expense number!")
+        print(f"{deleted['category']} expense deleted!")
+    else:
+        print("Deletion cancelled.")
 
 
 # Search expenses
@@ -229,19 +282,19 @@ def search_expenses():
         print("Search cannot be empty!")
         return
 
-    found = False
+    matching = [
+        expense for expense in expenses
+        if search in expense.get(key, "").lower()
+    ]
 
-    for index, expense in enumerate(expenses, start=1):
-        if search in expense.get(key, "").lower():
-            print(f"\nExpense {index}")
-            print(f"Amount: ₹{expense['amount']:.2f}")
-            print("Category:", expense["category"])
-            print("Description:", expense["description"])
-            print("Date:", expense.get("date", "Date unavailable"))
-            found = True
-
-    if not found:
+    if not matching:
         print("No matching expenses found!")
+        return
+
+    print("\n===== SEARCH RESULTS =====")
+
+    for index, expense in enumerate(matching, start=1):
+        display_expense(index, expense)
 
 
 # Expense analytics
@@ -252,25 +305,20 @@ def expense_analytics():
 
     amounts = [expense["amount"] for expense in expenses]
 
+    highest = max(expenses, key=lambda e: e["amount"])
+    lowest = min(expenses, key=lambda e: e["amount"])
+
     print("\n===== EXPENSE ANALYTICS =====")
     print(f"Total spending: ₹{sum(amounts):.2f}")
     print(f"Highest expense: ₹{max(amounts):.2f}")
     print(f"Lowest expense: ₹{min(amounts):.2f}")
     print(f"Average expense: ₹{sum(amounts) / len(amounts):.2f}")
     print(f"Number of expenses: {len(expenses)}")
-
-    highest = max(expenses, key=lambda e: e["amount"])
-    lowest = min(expenses, key=lambda e: e["amount"])
-
-    print(
-        f"Highest expense category: {highest['category']}"
-    )
-    print(
-        f"Lowest expense category: {lowest['category']}"
-    )
+    print("Highest category:", highest["category"])
+    print("Lowest category:", lowest["category"])
 
 
-# Monthly expense summary
+# Monthly summary
 def monthly_summary():
     if not expenses:
         print("No expenses found!")
@@ -295,8 +343,8 @@ def monthly_summary():
 
     total = sum(expense["amount"] for expense in matching)
 
-    print(f"\n===== SUMMARY FOR {month} =====")
-    print(f"Number of expenses: {len(matching)}")
+    print(f"\n===== MONTHLY SUMMARY: {month} =====")
+    print("Number of expenses:", len(matching))
     print(f"Total spending: ₹{total:.2f}")
 
     summary = {}
@@ -317,7 +365,7 @@ def monthly_summary():
 expenses = load_expenses()
 
 while True:
-    print("\n===== EXPENSE TRACKER =====")
+    print("\n========== EXPENSE TRACKER ==========")
     print("1. Add Expense")
     print("2. View Expenses")
     print("3. Total Spending")
@@ -330,30 +378,41 @@ while True:
     print("10. Monthly Summary")
     print("11. Exit")
 
-    choice = input("Enter your choice: ").strip()
+    choice = input("\nEnter your choice: ").strip()
 
     if choice == "1":
         add_expense()
+
     elif choice == "2":
         view_expenses()
+
     elif choice == "3":
         total_expenses()
+
     elif choice == "4":
         category_summary()
+
     elif choice == "5":
         date_summary()
+
     elif choice == "6":
         edit_expense()
+
     elif choice == "7":
         delete_expense()
+
     elif choice == "8":
         search_expenses()
+
     elif choice == "9":
         expense_analytics()
+
     elif choice == "10":
         monthly_summary()
+
     elif choice == "11":
         print("Thank you for using Expense Tracker!")
         break
+
     else:
-        print("Invalid choice! Please try again.")
+        print("Invalid choice! Please select 1-11.")
