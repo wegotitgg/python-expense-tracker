@@ -8,18 +8,17 @@ def load_expenses():
     try:
         with open("expenses.json", "r") as file:
             return json.load(file)
-
     except FileNotFoundError:
         return []
 
 
-# Save expenses permanently
+# Save expenses
 def save_expenses():
     with open("expenses.json", "w") as file:
         json.dump(expenses, file, indent=4)
 
 
-# Add a new expense
+# Add expense
 def add_expense():
     try:
         amount = float(input("Enter expense amount: "))
@@ -65,15 +64,11 @@ def view_expenses():
 
 # Calculate total expenses
 def total_expenses():
-    total = 0
-
-    for expense in expenses:
-        total += expense["amount"]
-
+    total = sum(expense["amount"] for expense in expenses)
     print(f"Total spending: ₹{total:.2f}")
 
 
-# Category-wise spending
+# Category-wise summary
 def category_summary():
     if not expenses:
         print("No expenses found!")
@@ -83,11 +78,9 @@ def category_summary():
 
     for expense in expenses:
         category = expense["category"]
-
-        if category in summary:
-            summary[category] += expense["amount"]
-        else:
-            summary[category] = expense["amount"]
+        summary[category] = (
+            summary.get(category, 0) + expense["amount"]
+        )
 
     print("\n===== CATEGORY SUMMARY =====")
 
@@ -95,7 +88,7 @@ def category_summary():
         print(f"{category}: ₹{amount:.2f}")
 
 
-# View expenses by date
+# Date-wise expenses
 def date_summary():
     if not expenses:
         print("No expenses found!")
@@ -124,7 +117,7 @@ def date_summary():
         print("No expenses found for this date.")
 
 
-# Edit an expense
+# Edit expense
 def edit_expense():
     if not expenses:
         print("No expenses available to edit!")
@@ -174,10 +167,10 @@ def edit_expense():
         print("Expense updated successfully!")
 
     except ValueError:
-        print("Please enter a valid expense number and amount!")
+        print("Please enter a valid number or amount!")
 
 
-# Delete an expense
+# Delete expense
 def delete_expense():
     if not expenses:
         print("No expenses available to delete!")
@@ -193,7 +186,6 @@ def delete_expense():
             return
 
         deleted_expense = expenses.pop(number - 1)
-
         save_expenses()
 
         print(
@@ -203,6 +195,53 @@ def delete_expense():
 
     except ValueError:
         print("Please enter a valid expense number!")
+
+
+# Search expenses
+def search_expenses():
+    if not expenses:
+        print("No expenses found!")
+        return
+
+    print("\n===== SEARCH EXPENSES =====")
+    print("1. Search by Category")
+    print("2. Search by Description")
+
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        search = input("Enter category to search: ").strip().lower()
+        key = "category"
+
+    elif choice == "2":
+        search = input("Enter description to search: ").strip().lower()
+        key = "description"
+
+    else:
+        print("Invalid choice!")
+        return
+
+    if not search:
+        print("Search cannot be empty!")
+        return
+
+    found = False
+
+    print("\n===== SEARCH RESULTS =====")
+
+    for index, expense in enumerate(expenses, start=1):
+        value = expense.get(key, "").lower()
+
+        if search in value:
+            print(f"\nExpense {index}")
+            print(f"Amount: ₹{expense['amount']:.2f}")
+            print("Category:", expense["category"])
+            print("Description:", expense["description"])
+            print("Date:", expense.get("date", "Date unavailable"))
+            found = True
+
+    if not found:
+        print("No matching expenses found!")
 
 
 # Main application
@@ -217,9 +256,10 @@ while True:
     print("5. Date-wise Expenses")
     print("6. Edit Expense")
     print("7. Delete Expense")
-    print("8. Exit")
+    print("8. Search Expenses")
+    print("9. Exit")
 
-    choice = input("Enter your choice: ")
+    choice = input("Enter your choice: ").strip()
 
     if choice == "1":
         add_expense()
@@ -243,6 +283,9 @@ while True:
         delete_expense()
 
     elif choice == "8":
+        search_expenses()
+
+    elif choice == "9":
         print("Thank you for using Expense Tracker!")
         break
 
